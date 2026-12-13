@@ -6,7 +6,6 @@ on:
 
 permissions:
   security-events: read       # Required for Code Scanning alerts
-  vulnerability-alerts: read  # Required for Dependabot alerts
 
 jobs:
   update-badge:
@@ -18,11 +17,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           COUNT=$(gh api repos/${{ github.repository }}/code-scanning/alerts --paginate --jq '[.[] | select(.state=="open")] | length')
-          echo "count=$COUNT" >> $GITHUB_OUTPUT
+          echo "count=$COUNT" >> "$GITHUB_OUTPUT"
           if [ "$COUNT" -eq 0 ]; then
-            echo "color=brightgreen" >> $GITHUB_OUTPUT
+            echo "color=brightgreen" >> "$GITHUB_OUTPUT"
           else
-            echo "color=red" >> $GITHUB_OUTPUT
+            echo "color=red" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Update Dynamic Badge JSON
