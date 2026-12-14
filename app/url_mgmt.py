@@ -69,6 +69,29 @@ def decrypt_url(ciphertext: bytes, linkpath: str, salt: bytes):
         return False
 
 
+def destination_origin(url_input):
+    """Extract a display-safe origin (scheme and host) from a URL.
+
+    Only the scheme and host are returned; userinfo, path, query string and
+    fragment are deliberately dropped so the preview shown to the visitor
+    cannot be used for phishing.  urlparse().hostname also strips any userinfo
+    component and lowercases the host, so the rendered value is host-only.
+    Returns False on failure instead of raising.
+    """
+    try:
+        parsed = urlparse(url_input)
+        host = parsed.hostname
+        if not parsed.scheme or not host:
+            logging.error(
+                "destination_origin: missing scheme or host in %.100r", url_input
+            )
+            return False
+        return f"{parsed.scheme}://{host}"
+    except Exception as e:
+        logging.error("Error on destination_origin: %s", e)
+        return False
+
+
 def check_url_whitespace(url_input):
     """Perform checks to ensure input is in expected format"""
     try:

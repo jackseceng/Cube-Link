@@ -212,8 +212,21 @@ def redirect_url(arg):
                         newlink,
                     )
                     return page_not_found(HTTPStatus.NOT_FOUND)
+                destination = urls.destination_origin(newlink)
+                if destination is False:
+                    logging.error(
+                        "destination_origin failed for path=%s — URL may be corrupt.",
+                        requested_path,
+                    )
+                    return page_not_found(HTTPStatus.NOT_FOUND)
                 resp = make_response(
-                    render_template("redirect.html", link=newlink, tld=tld, cdn=cdn)
+                    render_template(
+                        "redirect.html",
+                        link=newlink,
+                        destination=destination,
+                        tld=tld,
+                        cdn=cdn,
+                    )
                 )
                 return resp
 

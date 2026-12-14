@@ -1,12 +1,15 @@
 <!DOCTYPE html>
 <html lang="en">
   <head>
-    <meta http-equiv="refresh" content="3; URL={{link}}" />
-    <title>Redirect - cubelink</title>
+    <noscript>
+      <!-- Fallback auto-forward for clients without scripting: no countdown to cancel. -->
+      <meta http-equiv="refresh" content="5; URL={{link}}" />
+    </noscript>
+    <title>Destination preview - cubelink</title>
     <link 
       rel="stylesheet"
       href="https://{{ cdn }}/style.css"
-      integrity="sha384-gr3lS5VkOdVhxkfighiNrOlybEPS/GnZYuMvlOP/IM8t4ZXJC8lNFzkDjukWML+j"
+      integrity="sha384-+Z+koJ1EWmHZotPhYjLBMvll5P72+ZO8anirSmszeQg45EhWIbSCQKRFz2t5TgyK"
       crossorigin="anonymous"
     />
     <link
@@ -52,13 +55,41 @@
     <form autocomplete="off" class="form">
       <div class="control">
         <center>
-          <div class="loader"></div>
+          <h1>Destination preview</h1>
+          <p>You are about to be forwarded to:</p>
+          <code class="preview-host">{{ destination }}</code>
+          <div id="forwardstatus" class="preview-status"></div>
+        </center>
+      </div>
+      <a
+        id="golink"
+        href="{{ link }}"
+        class="btn block-cube block-cube-hover-btn1"
+      >
+        <div class="bg-top">
+          <div class="bg-inner"></div>
+        </div>
+        <div class="bg-right">
+          <div class="bg-inner"></div>
+        </div>
+        <div class="bg">
+          <div class="bg-inner"></div>
+        </div>
+        <div class="text">Go to link</div>
+      </a>
+      <button id="cancelforward" type="button" class="btn">
+        Cancel and stay here
+      </button>
+      <div class="control">
+        <center>
+          <div id="forwardloader" class="loader"></div>
         </center>
       </div>
       <div class="credits">
         <a href="https://{{tld}}" target="_blank"> Created with {{tld}} </a>
       </div>
     </form>
+    <script src="https://{{ cdn }}/redirect.js" integrity="sha384-Dx53nXI9b3OBKYAEEk/CYHratr3zIXbY0e7Q6Ka+HKhEvm/EZb3NSe/wlFnLfAVl" crossorigin="anonymous"></script>
   </body>
 </html>
 <!-- Based on this codepen: https://codepen.io/marko-zub/pen/mzPeOV -->
