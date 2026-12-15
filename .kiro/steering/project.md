@@ -23,7 +23,7 @@ Cube-Link is a Python/Flask URL shortening web app. URLs are encrypted at rest u
 | `app/turso_mgmt.py` | All database operations (get, insert, increment, stats) |
 | `app/gunicorn_cfg.py` | Gunicorn standalone launcher (`0.0.0.0:8080`, workers = CPU×2+1) |
 | `app/healthcheck/healthcheck.py` | Docker HEALTHCHECK — GET `http://localhost:8080`, exit 0/1 |
-| `app/templates/` | Jinja2 HTML templates (index, link, redirect, stats, 404, 500) |
+| `app/templates/` | Jinja2 HTML templates (index, link, redirect, report, stats, 404, 500) |
 | `app/static/` | JS and image assets (served via R2 CDN in production) |
 | `requirements.txt` | Pinned Python dependencies |
 | `Dockerfile` | Two-stage build: Alpine → scratch |
@@ -40,6 +40,7 @@ Stored in `app/.env` (never commit real secrets). Required at runtime:
 | `CF_SECRET` | Cloudflare Turnstile secret key |
 | `TLD` | App domain (e.g. `localhost` or `cubel.ink`) |
 | `CDN` | Cloudflare R2 public bucket URL |
+| `CONTACT_EMAIL` | Optional. Address for the report page's email button (hidden when unset) |
 
 ## Database Schema
 
@@ -72,35 +73,63 @@ App available at <http://localhost>. Rebuild after any code change.
 docker compose down
 ```
 
-### Upload static assets to R2 (dev bucket)
+## Static Assets and SRI Hashes
+
+There are no helper scripts. Run the commands below directly. Any change to a file in `app/static/` must be committed together with its regenerated SRI hash and updated `?v=` cache-buster in every referencing template. The `?v=` value is the first 10 base64 characters of the hash with `+` replaced by `-` and `/` by `_`.
+
+The agent runs this whole sequence itself whenever it changes a file in `app/static/`, before handing back to the user. It never writes to the production bucket.
+
+`R2_ENDPOINT`, `R2_BUCKET` (dev bucket `linkshort-dev-assets`) and `CDN` are read from `app/.env` (gitignored). Never print secrets.
+
+### 1. Update templates
+
+Set `F` to each changed file, then run:
 
 ```bash
-docker run --rm -ti -v ~/.aws:/root/.aws -v ./app/static:/data \
-  amazon/aws-cli s3 sync /data s3://<bucket> \
-  --endpoint-url https://<r2-endpoint>.eu.r2.cloudflarestorage.com
+F=style.css
+H=$(openssl dgst -sha384 -binary app/static/$F | openssl base64 -A)
+V=$(printf %s "${H:0:10}" | tr '+/' '-_')
+F=$F H=$H V=$V perl -0pi -e 's|(/\Q$ENV{F}\E\?v=)[^"]*("[^>]*?integrity="sha384-)[^"]*|$1$ENV{V}$2$ENV{H}|g' app/templates/*.html
 ```
 
-## SRI Hashes
+This rewrites the whole `?v=` and `integrity` values, so it is safe to re-run. A new file needs its `<link>` or `<script>` tag added to the templates first.
 
-Any change to a file in `app/static/` requires regenerating its SRI hash and updating the `integrity` attribute in all referencing HTML templates.
-
-Generate hash for a single file:
+### 2. Check templates against app/static
 
 ```bash
-openssl dgst -sha384 -binary app/static/<filename> | openssl base64 -A
+declare -A H; for f in app/static/*; do H[$(basename "$f")]=$(openssl dgst -sha384 -binary "$f" | openssl base64 -A); done
+for t in app/templates/*.html; do for n in "${!H[@]}"; do
+  grep -q "/$n?v=" "$t" && ! grep -q "sha384-${H[$n]}" "$t" && echo "MISMATCH $t $n"
+done; done; echo check-done
 ```
 
-Regenerate all at once:
+No `MISMATCH` lines means every template matches. Each `sha384-` value must be 71 characters.
+
+### 3. Upload to the dev R2 bucket
+
+The host `aws` CLI may be broken, so use Docker with `~/.aws` mounted (use `sync` instead of `cp` when several files changed):
 
 ```bash
-for f in app/static/*; do
-  echo "$(basename $f): sha384-$(openssl dgst -sha384 -binary $f | openssl base64 -A)"
-done
+set -a; . app/.env; set +a
+docker run --rm -v ~/.aws:/root/.aws -v "$PWD/app/static:/data" amazon/aws-cli \
+  s3 cp /data/$F s3://$R2_BUCKET/$F --endpoint-url $R2_ENDPOINT
 ```
 
-Prefix output with `sha384-` and update the matching `integrity` attribute in `app/templates/`.
+### 4. Verify the CDN serves the new bytes
 
-After updating templates, rebuild the container. In production, also purge the Cloudflare cache for changed files.
+```bash
+for f in app/static/*; do n=$(basename "$f")
+  l=$(openssl dgst -sha384 -binary "$f" | openssl base64 -A)
+  c=$(curl -fsSL "https://$CDN/$n?cb=$(date +%s)" | openssl dgst -sha384 -binary | openssl base64 -A)
+  [ "$l" = "$c" ] || echo "STALE $n"
+done; echo verify-done
+```
+
+No `STALE` lines means the CDN matches. If one appears, re-upload that file and re-check once.
+
+### 5. Finish
+
+Rebuild the container (`docker compose up -d --build`). For production releases, also purge the Cloudflare cache for the changed files; CI (`r2-upload.yml`) uploads to the production bucket on push.
 
 ## Security Conventions
 
@@ -122,7 +151,7 @@ After updating templates, rebuild the container. In production, also purge the C
 
 ## Linting
 
-Before committing, run the Super Linter task to validate code style and formatting locally.
+Before committing, run the Super Linter task to validate code style and formatting locally. Run the SRI template check above before committing so browsers never see an SRI mismatch.
 
 In the IDE: open the Command Palette, select **Tasks: Run Task**, then choose **Super Linter**.
 

@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# Pre-commit hook: runs the linters from .github/workflows locally.
+#   1. SRI gate     (lint.yml)     template integrity/?v= values match app/static
+#   2. Super Linter (lint.yml)     same validators and image as CI
+#   3. Semgrep      (security.yml) same pinned image and rules as CI
+# Bypass in an emergency with: git commit --no-verify
+set -uo pipefail
+
+ROOT="$(git rev-parse --show-toplevel)"
+cd "$ROOT" || exit 1
+
+SUPER_LINTER_IMAGE="ghcr.io/super-linter/super-linter:slim-v9.0.0"
+SEMGREP_IMAGE="semgrep/semgrep:1.161.0@sha256:326e5f41cc972bb423b764a14febbb62bbad29ee1c01820805d077dd868fea48"
+
+fail=0
+
+# 1. SRI gate: every asset referenced from a template must carry the current
+#    sha384 integrity value and the matching ?v= cache-buster.
+echo "==> SRI hash check"
+sri_fail=0
+for f in app/static/*; do
+  n="$(basename "$f")"
+  h="$(openssl dgst -sha384 -binary "$f" | openssl base64 -A)"
+  v="$(printf %s "${h:0:10}" | tr '+/' '-_')"
+  for t in app/templates/*.html; do
+    grep -q "/$n?v=" "$t" || continue
+    if ! grep -q "/$n?v=$v\"" "$t" || ! grep -q "sha384-$h\"" "$t"; then
+      echo "SRI mismatch: $t references $n with a stale hash or ?v= value"
+      sri_fail=1
+    fi
+  done
+done
+if [ "$sri_fail" -ne 0 ]; then
+  echo "Fix with the 'Static Assets and SRI Hashes' steps in .kiro/steering/project.md"
+  fail=1
+fi
+
+if ! docker info >/dev/null 2>&1; then
+  echo "Docker is not running; it is required for Super Linter and Semgrep."
+  exit 1
+fi
+
+# 2. Super Linter: mirrors the env block of the Lint Codebase step in lint.yml.
+echo "==> Super Linter"
+if ! docker run --rm \
+  -e DEFAULT_BRANCH=origin/main \
+  -e VALIDATE_ALL_CODEBASE=true \
+  -e VALIDATE_CSS=true \
+  -e VALIDATE_DOCKERFILE_HADOLINT=true \
+  -e VALIDATE_GITLEAKS=true \
+  -e VALIDATE_GITHUB_ACTIONS=true \
+  -e VALIDATE_HTML=true \
+  -e VALIDATE_MARKDOWN=true \
+  -e VALIDATE_PYTHON_BLACK=true \
+  -e VALIDATE_PYTHON_ISORT=true \
+  -e VALIDATE_YAML=true \
+  -e VALIDATE_JAVASCRIPT_PRETTIER=true \
+  -e FILTER_REGEX_EXCLUDE='.app/static/qrcode.min.js' \
+  -e RUN_LOCAL=true \
+  -v "$ROOT":/tmp/lint \
+  "$SUPER_LINTER_IMAGE"; then
+  echo "Super Linter reported problems."
+  fail=1
+fi
+
+# 3. Semgrep: same image and rule config as the semgrep job in security.yml.
+echo "==> Semgrep"
+if ! docker run --rm -v "$ROOT":/src -w /src "$SEMGREP_IMAGE" \
+  semgrep scan --config auto --error /src; then
+  echo "Semgrep reported findings."
+  fail=1
+fi
+
+if [ "$fail" -ne 0 ]; then
+  echo "Pre-commit checks failed. Fix the issues above, or bypass with --no-verify."
+  exit 1
+fi
+echo "All pre-commit checks passed."

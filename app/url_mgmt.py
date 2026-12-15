@@ -69,6 +69,31 @@ def decrypt_url(ciphertext: bytes, linkpath: str, salt: bytes):
         return False
 
 
+def destination_host(url_input):
+    """Extract a display-safe hostname from a URL.
+
+    Only the host is returned; scheme, userinfo, path, query string and
+    fragment are deliberately dropped so the preview shown to the visitor
+    cannot be used for phishing and never leaks any part of the destination
+    URI.  urlparse().hostname also strips any userinfo component and
+    lowercases the host, so the rendered value is host-only.
+    Returns False on failure instead of raising.
+    """
+    try:
+        parsed = urlparse(url_input)
+        host = parsed.hostname
+        if parsed.scheme != "https" or not host:
+            logging.error(
+                "destination_host: non-https scheme or missing host in %.100r",
+                url_input,
+            )
+            return False
+        return host
+    except Exception as e:
+        logging.error("Error on destination_host: %s", e)
+        return False
+
+
 def check_url_whitespace(url_input):
     """Perform checks to ensure input is in expected format"""
     try:

@@ -21,6 +21,8 @@ application = Flask(__name__)
 tld = environ["TLD"]
 cdn = environ["CDN"]
 cf_secret = environ["CF_SECRET"]
+# Optional: address shown on the report page; the button is hidden when unset
+contactemail = environ.get("CONTACT_EMAIL", "").strip()
 
 INTERNAL_REFRESH = 120
 
@@ -168,6 +170,35 @@ def show_stats(arg):
         abort(HTTPStatus.NOT_FOUND)
 
 
+@application.route("/<arg>/report")
+def report_link(arg):
+    """Render the report page for a given short URL, showing its destination"""
+    requested_path = str(arg)
+    hashsum = hashlib.sha256(requested_path.encode("utf-8")).hexdigest()
+    url_bytes, salt_bytes = db.get_link(hashsum)
+    if url_bytes is False:
+        abort(HTTPStatus.NOT_FOUND)
+    decrypted = urls.decrypt_url(url_bytes, requested_path, salt_bytes)
+    if decrypted is False:
+        logging.error("decrypt_url failed for report path=%s", requested_path)
+        abort(HTTPStatus.INTERNAL_SERVER_ERROR)
+    link = decrypted.decode("utf-8")
+    if not link.startswith("https://"):
+        logging.error(
+            "Decrypted URL for report path=%s does not start with https://",
+            requested_path,
+        )
+        abort(HTTPStatus.NOT_FOUND)
+    return render_template(
+        "report.html",
+        reported_path=requested_path,
+        link=link,
+        contactemail=contactemail,
+        tld=tld,
+        cdn=cdn,
+    )
+
+
 @application.route("/<arg>")
 def redirect_url(arg):
     """Redirect logic for any GET requests to any URI on top of base URL"""
@@ -212,8 +243,22 @@ def redirect_url(arg):
                         newlink,
                     )
                     return page_not_found(HTTPStatus.NOT_FOUND)
+                destination = urls.destination_host(newlink)
+                if destination is False:
+                    logging.error(
+                        "destination_host failed for path=%s — URL may be corrupt.",
+                        requested_path,
+                    )
+                    return page_not_found(HTTPStatus.NOT_FOUND)
                 resp = make_response(
-                    render_template("redirect.html", link=newlink, tld=tld, cdn=cdn)
+                    render_template(
+                        "redirect.html",
+                        link=newlink,
+                        destination=destination,
+                        extension=requested_path,
+                        tld=tld,
+                        cdn=cdn,
+                    )
                 )
                 return resp
 

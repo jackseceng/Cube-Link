@@ -353,6 +353,50 @@ a:hover {
   opacity: 1;
 }
 
+/* Destination URL shown inside an index-style input cube on the redirect page */
+.preview-url {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  width: 100%;
+  padding: 14px 16px;
+  background: transparent;
+  color: #fff;
+  font-family: monospace, serif;
+  font-size: 1rem;
+  letter-spacing: 0.05em;
+  word-break: break-all;
+}
+
+/* Report page: centred link preview and helper text */
+.report-url {
+  text-align: center;
+}
+
+.report-hint {
+  text-align: center;
+  margin: 0 0 24px;
+}
+
+/* Countdown seconds shown inline inside the "Go now" button label */
+.forward-timer {
+  display: inline-block;
+  min-width: 1ch;
+  padding: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: inherit;
+  text-align: right;
+  color: #00e5ff;
+}
+
+/* Extra gap between the redirect page action buttons so the cube
+   edges do not visually merge into one box */
+.form a.btn + a.btn {
+  margin-top: 28px;
+}
+
 /* Loader from https://css-loaders.com/3d/ */
 
 .loader {
