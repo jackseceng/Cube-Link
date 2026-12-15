@@ -72,14 +72,12 @@ For your production bucket, use your chosen TLD:
 <!-- -->
 
 > [!TIP]
-> If you want to change the static web files files, either point your HTML to your locally hosted version, or upload your changed files to an R2 dev bucket manually running this AWS CLI docker container sync command from the root of the repository:
-> ```txt
-> docker run --rm -ti -v ~/.aws:/root/.aws -v ./app/static:/data amazon/aws-cli s3 sync /data s3://cubelink-web-assets --endpoint-url https://<your-r2-s3-endpoint>.eu.r2.cloudflarestorage.com
-> ```
-> Or, if you are outside the EU:
-> ```txt
-> docker run --rm -ti -v ~/.aws:/root/.aws -v ./app/static:/data amazon/aws-cli s3 sync /data s3://cubelink-web-assets --endpoint-url https://<your-r2-s3-endpoint>.r2.cloudflarestorage.com
-> ```
+> If you change the static web files, either point your HTML to your locally hosted version, or follow the "Static Assets and SRI Hashes" steps in `.kiro/steering/project.md`.
+> They update the SRI `integrity` attributes and `?v=` cache-busters in `app/templates/`, upload `app/static/` to the R2 dev bucket, and hash-compare the bytes the CDN serves.
+> The target comes from `R2_BUCKET` and `R2_ENDPOINT` in `app/.env`, and the CDN base URL from `CDN`.
+>
+> The pre-commit hook (`scripts/git-hooks/pre-commit`) runs the SRI check, Super Linter and Semgrep on every commit.
+> After a fresh clone, install it once with `mkdir -p .git/hooks && cp scripts/git-hooks/pre-commit .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit`.
 
 ### Local Environment
 
@@ -94,6 +92,7 @@ TOKEN="<your-turso-token>"
 CF_SECRET="<your-cloudflare-secret-key>"
 TLD=localhost
 CDN="<your-dev-r2-url>"
+CONTACT_EMAIL="<optional-report-contact-address>"
 ```
 
 > [!CAUTION]

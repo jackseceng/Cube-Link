@@ -1,41 +1,18 @@
-// Countdown and cancel handling for the destination preview page.
-// The destination URL is only ever taken from the "Go to link" button href so
-// no full URL is duplicated anywhere else in the DOM.
+// Counts down from FORWARD_DELAY_SECONDS, then forwards to the "Go now" link.
+// The meta refresh tag in redirect.html is the fallback if this script does not run.
 const FORWARD_DELAY_SECONDS = 5;
-
 const goLink = document.getElementById("golink");
-const cancelButton = document.getElementById("cancelforward");
-const statusLine = document.getElementById("forwardstatus");
-const loader = document.getElementById("forwardloader");
-
-function updateStatus(remaining) {
-  statusLine.textContent = `Forwarding in ${remaining} seconds…`;
-}
-
-function forwardNow() {
-  window.location.assign(goLink.getAttribute("href"));
-}
-
-if (goLink && cancelButton && statusLine) {
+const timerValue = document.getElementById("forwardtimer");
+if (goLink && timerValue) {
   let remaining = FORWARD_DELAY_SECONDS;
-  updateStatus(remaining);
-
+  timerValue.textContent = remaining;
   const timerId = setInterval(() => {
     remaining -= 1;
     if (remaining <= 0) {
       clearInterval(timerId);
-      forwardNow();
+      window.location.assign(goLink.getAttribute("href"));
       return;
     }
-    updateStatus(remaining);
+    timerValue.textContent = remaining;
   }, 1000);
-
-  cancelButton.addEventListener("click", () => {
-    clearInterval(timerId);
-    cancelButton.setAttribute("hidden", "");
-    if (loader) {
-      loader.setAttribute("hidden", "");
-    }
-    statusLine.textContent = "Redirect cancelled — nothing was forwarded.";
-  });
 }

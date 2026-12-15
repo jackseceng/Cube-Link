@@ -1,6 +1,7 @@
 .vscode/*
 .venv/*
 .env
+__pycache__/
 .python-version
 node_modules/*
 .kiro/*
