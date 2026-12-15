@@ -2,7 +2,7 @@
 
 ## Project Objectives
 
-- A secure, Python Flask app that shortens URLs and re-directs users that go to the shortened URLs.
+- A secure, Python Flask app that shortens URLs, previews the destination and re-directs users that go to the shortened URLs.
 - Use modern development and deployment pipelines and technologies.
 - Make use of automated DevSecOps tooling to detect vulnerabilities and bugs.
 - Usage and/or contribution to this project must be done under the terms in the `LICENSE` file.
@@ -28,6 +28,11 @@ This uses the same local environment configuration (`app/.env`, ports, network) 
 When raising a pull request to this repository, there are several checks that must pass for code quality, security and standardisation reasons.
 
 The checks will need to run their tools, and any findings must be resolved in order for your PR to be acceptable, they will run automatically when a Pull Request is raised.
+> [!TIP]
+> Install the pre-commit hook described in the readme so the linters run locally before every commit.
+
+<!-- -->
+
 > [!NOTE]
 > Details about this process are on [the pipeline automation wiki page](https://github.com/jackseceng/Cube-Link/wiki/Pipeline-Automation#checking-pull-requests)
 

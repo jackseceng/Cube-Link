@@ -25,9 +25,19 @@ Cube-Link is a Python/Flask URL shortening web app. URLs are encrypted at rest u
 | `app/healthcheck/healthcheck.py` | Docker HEALTHCHECK — GET `http://localhost:8080`, exit 0/1 |
 | `app/templates/` | Jinja2 HTML templates (index, link, redirect, report, stats, 404, 500) |
 | `app/static/` | JS and image assets (served via R2 CDN in production) |
+| `scripts/git-hooks/pre-commit` | Local pre-commit hook: SRI check, Super Linter and Semgrep (installed at `.git/hooks/pre-commit`) |
 | `requirements.txt` | Pinned Python dependencies |
 | `Dockerfile` | Two-stage build: Alpine → scratch |
 | `docker-compose.yaml` | Local dev compose (port 80→8080, tmpfs at /tmp) |
+
+## Routes
+
+| Route | Purpose |
+| ----- | ------- |
+| `/` | Index page; submit a URL to create a short link |
+| `/<arg>` | Destination preview page (host only), auto-forwards after 5 seconds and counts the click |
+| `/<arg>/stats` | Click count and last click time for a short link |
+| `/<arg>/report` | Report page: the short link, its target link (plain text) and an optional contact email button |
 
 ## Environment Variables
 
@@ -138,6 +148,7 @@ Rebuild the container (`docker compose up -d --build`). For production releases,
 - Custom short extensions are alphanumeric only, 1–30 chars
 - URL reputation is checked against two external blocklists on every submission
 - Security headers follow the OWASP cheat sheet (CSP, HSTS, X-Frame-Options, etc.) — set in `add_security_headers()` in `app.py`
+- The preview page shows the destination host only (`destination_host()`); the report page shows the full target as plain text, never as a clickable link
 - Container runs as non-root (`USER 1001:1001`) on a scratch base image
 - Dependencies are pinned to exact versions in `requirements.txt`
 
@@ -152,6 +163,8 @@ Rebuild the container (`docker compose up -d --build`). For production releases,
 ## Linting
 
 Before committing, run the Super Linter task to validate code style and formatting locally. Run the SRI template check above before committing so browsers never see an SRI mismatch.
+
+The pre-commit hook (`scripts/git-hooks/pre-commit`, installed at `.git/hooks/pre-commit`) runs the SRI check, Super Linter and Semgrep on every commit, using the same configuration as the CI workflows. Escape hatch: `git commit --no-verify`.
 
 In the IDE: open the Command Palette, select **Tasks: Run Task**, then choose **Super Linter**.
 
