@@ -1,6 +1,6 @@
 # Cube-Link
 
-[![Security](https://github.com/jackseceng/Cube-Link/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/jackseceng/Cube-Link/actions/workflows/security.yml)
+![GHAS Vulnerabilities](https://shields.io)
 [![Cryptography](https://github.com/jackseceng/Cube-Link/actions/workflows/cryptoptic.yml/badge.svg?branch=main)](https://github.com/jackseceng/Cube-Link/actions/workflows/cryptoptic.yml)
 [![Linter](https://github.com/jackseceng/Cube-Link/actions/workflows/lint.yml/badge.svg?branch=main)](https://github.com/jackseceng/Cube-Link/actions/workflows/lint.yml)
 ![Image Size](https://img.shields.io/docker/image-size/jackseceng/cube-link/latest)
