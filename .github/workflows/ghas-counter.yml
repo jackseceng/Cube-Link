@@ -1,35 +1,33 @@
-name: Update GHAS Vulnerability Badge
-
+name: Update GHAS Vulnerability Count
 on:
   push:
     branches: ["main"]
-
 permissions:
-  security-events: read       # Required for Code Scanning alerts
-
+  contents: write           # Required to commit the updated readme
+  security-events: read     # Required for Code Scanning alerts
 jobs:
-  update-badge:
+  update-count:
     runs-on: ubuntu-24.04
     steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Count open Code Scanning alerts
         id: alerts
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          COUNT=$(gh api repos/${{ github.repository }}/code-scanning/alerts --paginate --jq '[.[] | select(.state=="open")] | length')
-          echo "count=$COUNT" >> "$GITHUB_OUTPUT"
-          if [ "$COUNT" -eq 0 ]; then
-            echo "color=brightgreen" >> "$GITHUB_OUTPUT"
-          else
-            echo "color=red" >> "$GITHUB_OUTPUT"
+          COUNT=$(gh api repos/${{ github.repository }}/code-scanning/alerts --paginate --jq '[.[] | select(.state=="open")] | length' | paste -sd+ | bc)
+          echo "count=${COUNT:-0}" >> "$GITHUB_OUTPUT"
+      - name: Update readme
+        env:
+          COUNT: ${{ steps.alerts.outputs.count }}
+        run: |
+          sed -i "s|<!-- ghas -->.*<!-- /ghas -->|<!-- ghas -->${COUNT}<!-- /ghas -->|" readme.md
+          if git diff --quiet readme.md; then
+            echo "Count unchanged"
+            exit 0
           fi
-
-      - name: Update Dynamic Badge JSON
-        uses: schneegans/dynamic-badges-action@28b0fa8bdeb46170ac397105ece0c1fe58f68910 # v1.9.0
-        with:
-          auth: ${{ secrets.GIST_SECRET }} # PAT with 'gist' scope
-          gistID: YOUR_GIST_ID
-          filename: ghas-alerts.json
-          label: GHAS Vulnerabilities
-          message: ${{ steps.alerts.outputs.count }}
-          color: ${{ steps.alerts.outputs.color }}
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: update GHAS vulnerability count" readme.md
+          git push
