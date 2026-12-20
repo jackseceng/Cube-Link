@@ -1,0 +1,30 @@
+---
+name: Signatures
+on:
+  pull_request:
+    branches: [ "main" ]
+permissions:
+  contents: read
+jobs:
+  verify:
+    name: Verify
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Check that every commit is signed and verified by GitHub
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          unverified=$(gh api --paginate "repos/${REPO}/pulls/${PR_NUMBER}/commits" \
+            --jq '.[] | select(.commit.verification.verified != true) | "\(.sha[0:7]) \(.commit.verification.reason)"')
+          if [ -n "${unverified}" ]; then
+            echo "::error::Unsigned or unverified commits found:"
+            echo "${unverified}"
+            exit 1
+          fi
+          echo "All commits are signed and verified."
