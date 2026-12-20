@@ -152,12 +152,6 @@ jobs:
           severity: CRITICAL,HIGH,MEDIUM
           format: sarif
           output: results.sarif
-      - name: Checkout VEX statements
-        if: matrix.scanner.id == 'scout'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          sparse-checkout: .vex
-          persist-credentials: false
       - name: Run Scout Scan
         if: matrix.scanner.id == 'scout'
         uses: docker/scout-action@b265cd48f8a1451d2680815b3e8dc4ed65ee16e7 # v1.30.0
@@ -166,7 +160,6 @@ jobs:
           image: ${{ env.REGISTRY }}/${{ env.REPOSITORY }}/${{ env.IMAGE_NAME }}:${{ steps.get_tag.outputs.tag }}
           only-severities: critical,high,medium
           only-fixed: true
-          vex-location: .vex
           sarif-file: results.sarif
           write-comment: false
           github-token: ${{ secrets.GITHUB_TOKEN }}
