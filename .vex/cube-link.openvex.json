@@ -1,0 +1,17 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "https://github.com/jackseceng/cube-link/.vex/cube-link.openvex.json",
+  "author": "Cube-Link maintainers",
+  "timestamp": "2026-12-20T12:46:39Z",
+  "version": 1,
+  "statements": [
+    {
+      "vulnerability": { "name": "CVE-2026-95619" },
+      "products": [{ "@id": "pkg:docker/jackseceng/cube-link" }],
+      "subcomponents": [{ "@id": "pkg:deb/debian/gcc-14@14.2.0-19?distro=debian" }],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_present",
+      "impact_statement": "The flaw is in libstdc++ (aligned operator new). The runtime image is built from scratch and contains only libgcc_s.so.1 from gcc-14; no libstdc++ file is present and no shipped binary links it."
+    }
+  ]
+}
